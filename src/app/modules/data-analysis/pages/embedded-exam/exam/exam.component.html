@@ -40,11 +40,11 @@
 
                                             <div class="options-container">
                                                 <mat-radio-group formControlName="answer" class="d-flex flex-column">
-                                                    <mat-radio-button *ngFor="let opt of q.answers"
-                                                                      [value]="opt.answer"
+                                                    <mat-radio-button *ngFor="let opt of q.answers; let j = index"
+                                                                      [value]="j"
                                                                       class="option"
                                                                       color="primary">
-                                                        {{ opt.answer }}
+                                                        <ng-container *ngTemplateOutlet="optionContent; context: {$implicit: opt, index: j}"></ng-container>
                                                     </mat-radio-button>
                                                 </mat-radio-group>
                                             </div>
@@ -87,13 +87,13 @@
                                         <div class="options-container">
                                             <mat-radio-group [value]="getSelectedAnswer(q.answers)"
                                                              class="d-flex flex-column">
-                                                <mat-radio-button *ngFor="let opt of q.answers" class="option"
-                                                                  [value]="opt.answer"
+                                                <mat-radio-button *ngFor="let opt of q.answers; let j = index" class="option"
+                                                                  [value]="j"
                                                                   [disabled]="true"
                                                                   [class.correct]="opt.selected && opt.isCorrect"
                                                                   [class.wrong]="opt.selected && !opt.isCorrect"
                                                                   [class.selected]="opt.selected">
-                                                    {{ opt.answer }}
+                                                    <ng-container *ngTemplateOutlet="optionContent; context: {$implicit: opt, index: j}"></ng-container>
                                                 </mat-radio-button>
                                             </mat-radio-group>
                                         </div>
@@ -121,6 +121,16 @@
                      loading="lazy">
             </a>
         </div>
+    </ng-template>
+
+    <!-- contenido de una opcion: texto, imagen o ambos. La imagen no es un link para que el click elija la opcion -->
+    <ng-template #optionContent let-opt let-j="index">
+        <span class="option-content">
+            <span *ngIf="opt.answer">{{ opt.answer }}</span>
+            <img *ngIf="opt.image" [src]="opt.image.url"
+                 [alt]="opt.image.alt || (('DATAANALYSIS.EMBEDDED_EXAM.EXAM.OPTION' | translate) + ' ' + (j + 1))"
+                 class="option-image" loading="lazy">
+        </span>
     </ng-template>
 
     <!-- resultado del examen -->

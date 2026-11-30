@@ -130,6 +130,12 @@
     display: block;
 }
 
+.answer-image {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
 /* Pantallas angostas: la descripción de cada imagen pasa a su propia línea */
 @media (max-width: 576px) {
     .image-row {
@@ -139,6 +145,20 @@
     .image-alt {
         order: 1;
         flex-basis: 100%;
+    }
+
+    /* La imagen de la respuesta pasa debajo del texto */
+    .answer-row {
+        flex-wrap: wrap;
+    }
+
+    .answer-text {
+        min-width: 0;
+    }
+
+    .answer-image {
+        order: 1;
+        margin-left: 2.5rem;
     }
 
     .row-actions {

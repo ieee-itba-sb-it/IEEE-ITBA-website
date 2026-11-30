@@ -235,7 +235,11 @@ export class ExamsAdminComponent implements OnInit {
     }
 
     correctAnswer(question: Question): string {
-        return question.answers.find(answer => answer.isCorrect)?.answer ?? '—';
+        const correct = question.answers.find(answer => answer.isCorrect);
+        if (!correct) return '—';
+        if (correct.answer) return correct.answer;
+        // Options that are only an image
+        return correct.image?.alt || this.translate.instant('ADMIN.EXAMSTAB.QUESTIONS.EDITOR.ANSWER_IMAGE');
     }
 
     statusLabel(status: StudentStatus): string {

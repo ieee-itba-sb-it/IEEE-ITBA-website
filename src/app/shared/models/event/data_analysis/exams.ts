@@ -1,16 +1,19 @@
 import {QueryDocumentSnapshot} from "@angular/fire/firestore";
 
-export type Answer = {
-    answer: string;
-    isCorrect: boolean;
-    selected?: boolean;
-}
-
 export type QuestionImage = {
     // Public URL of the image (e.g. uploaded to the storage bucket or under /assets)
     url: string;
     // Description for screen readers and for when the image fails to load
     alt?: string;
+}
+
+export type Answer = {
+    // Can be empty when the option is only an image
+    answer: string;
+    // Shown with the text, for options that are code, outputs or charts. Every answer has a text, an image or both
+    image?: QuestionImage;
+    isCorrect: boolean;
+    selected?: boolean;
 }
 
 export type Question = {

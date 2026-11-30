@@ -70,6 +70,19 @@
                             <mat-label>{{ "ADMIN.EXAMSTAB.QUESTIONS.EDITOR.ANSWER" | translate }} {{ i + 1 }}</mat-label>
                             <input matInput formControlName="answer">
                         </mat-form-field>
+                        <div *ngIf="answer.controls.image.value as image" class="answer-image">
+                            <img [src]="image.url" [alt]="image.alt" class="image-preview">
+                            <button mat-icon-button type="button" [disabled]="saving" (click)="removeAnswerImage(i)"
+                                    [attr.aria-label]="'ADMIN.EXAMSTAB.QUESTIONS.EDITOR.REMOVE_ANSWER_IMAGE' | translate">
+                                <mat-icon>hide_image</mat-icon>
+                            </button>
+                        </div>
+                        <input #answerFileInput type="file" accept="image/*" hidden
+                               (change)="onAnswerImageSelected(i, answerFileInput)">
+                        <button mat-icon-button type="button" [disabled]="saving" (click)="answerFileInput.click()"
+                                [attr.aria-label]="(answer.controls.image.value ? 'ADMIN.EXAMSTAB.QUESTIONS.EDITOR.REPLACE_ANSWER_IMAGE' : 'ADMIN.EXAMSTAB.QUESTIONS.EDITOR.ADD_ANSWER_IMAGE') | translate">
+                            <mat-icon>add_photo_alternate</mat-icon>
+                        </button>
                         <button mat-icon-button type="button" [disabled]="!canRemoveAnswer() || saving"
                                 (click)="removeAnswer(i)"
                                 [attr.aria-label]="'ADMIN.EXAMSTAB.QUESTIONS.EDITOR.REMOVE_ANSWER' | translate">

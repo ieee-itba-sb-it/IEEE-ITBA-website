@@ -59,3 +59,6 @@ firebase-export-*
 .env
 
 !.env.template
+
+# Exports de Google Forms e imagenes bajadas para scripts/data-analysis/upload-questions.ts
+scripts/data-analysis/form-export/

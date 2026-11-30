@@ -3,7 +3,7 @@ import {AbstractControl, FormArray, FormControl, FormGroup, ValidationErrors, Va
 import {MDBModalRef} from 'angular-bootstrap-md';
 import {forkJoin, map, Observable, of, switchMap} from 'rxjs';
 import {EventService} from 'src/app/core/services/event/event.service';
-import {Question, QuestionDraft} from 'src/app/shared/models/event/data_analysis/exams';
+import {Answer, Question, QuestionDraft} from 'src/app/shared/models/event/data_analysis/exams';
 
 // Minimum options a question needs to make sense as multiple choice
 const MIN_ANSWERS = 2;
@@ -17,11 +17,27 @@ type ImageForm = FormGroup<{
     file: FormControl<File | null>;
 }>;
 
+// Image of an answer. Its description is not edited here but kept when the question is edited
+type AnswerImage = {
+    // Public URL once uploaded; a local preview URL while the image is pending
+    url: string;
+    alt: string;
+    // File still to be uploaded, null once it is in the storage
+    file: File | null;
+};
+
 type AnswerForm = FormGroup<{
     answer: FormControl<string>;
+    image: FormControl<AnswerImage | null>;
 }>;
 
-// The exam identifies the selected option by its text, so two options with the same text could not be told apart
+// Every answer needs something to show: a text, an image or both
+const answerContent = (control: AbstractControl): ValidationErrors | null => {
+    const {answer, image} = (control as AnswerForm).controls;
+    return answer.value.trim() || image.value ? null : {empty: true};
+};
+
+// Students could not tell apart two options with the same text. Options without text are told apart by their image
 const uniqueAnswers = (control: AbstractControl): ValidationErrors | null => {
     const texts = (control as FormArray<AnswerForm>).controls
         .map(answer => answer.controls.answer.value.trim().toLowerCase())
@@ -68,13 +84,14 @@ export class QuestionEditorModalComponent implements OnInit, OnDestroy {
 
         this.form.controls.question.setValue(this.question.question);
         this.question.images?.forEach(image => this.images.push(this.imageForm(image.url, image.alt ?? '')));
-        this.question.answers.forEach(answer => this.addAnswer(answer.answer));
+        this.question.answers.forEach(answer => this.addAnswer(answer));
         const correctIndex = this.question.answers.findIndex(answer => answer.isCorrect);
         this.form.controls.correctIndex.setValue(correctIndex >= 0 ? correctIndex : null);
     }
 
     ngOnDestroy(): void {
         this.images.controls.forEach(image => this.revokePreview(image));
+        this.answers.controls.forEach(answer => this.revokeAnswerPreview(answer));
     }
 
     onFilesSelected(input: HTMLInputElement): void {
@@ -96,13 +113,32 @@ export class QuestionEditorModalComponent implements OnInit, OnDestroy {
         this.images.insert(index + offset, image);
     }
 
-    addAnswer(text = ''): void {
+    addAnswer(answer?: Answer): void {
+        const image = answer?.image ? {url: answer.image.url, alt: answer.image.alt ?? '', file: null} : null;
         this.answers.push(new FormGroup({
-            answer: new FormControl(text, {nonNullable: true, validators: [Validators.required]})
-        }));
+            answer: new FormControl(answer?.answer ?? '', {nonNullable: true}),
+            image: new FormControl<AnswerImage | null>(image)
+        }, answerContent));
+    }
+
+    onAnswerImageSelected(index: number, input: HTMLInputElement): void {
+        const file = input.files?.[0];
+        // Lets the same file be chosen again after removing it
+        input.value = '';
+        if (!file?.type.startsWith('image/')) return;
+        const answer = this.answers.at(index);
+        this.revokeAnswerPreview(answer);
+        answer.controls.image.setValue({url: URL.createObjectURL(file), alt: '', file});
+    }
+
+    removeAnswerImage(index: number): void {
+        const answer = this.answers.at(index);
+        this.revokeAnswerPreview(answer);
+        answer.controls.image.setValue(null);
     }
 
     removeAnswer(index: number): void {
+        this.revokeAnswerPreview(this.answers.at(index));
         this.answers.removeAt(index);
         // Keep the correct option pointing to the same answer
         const correctIndex = this.form.controls.correctIndex;
@@ -147,7 +183,7 @@ export class QuestionEditorModalComponent implements OnInit, OnDestroy {
 
     // Each uploaded image keeps its public URL in the form, so a failed save does not upload it again when retrying
     private uploadPendingImages(): Observable<unknown> {
-        const uploads = this.images.controls
+        const questionUploads = this.images.controls
             .filter(image => image.controls.file.value)
             .map(image => this.eventService.uploadDataAnalysisQuestionImage(image.controls.file.value!).pipe(
                 map(url => {
@@ -155,6 +191,18 @@ export class QuestionEditorModalComponent implements OnInit, OnDestroy {
                     image.patchValue({url, file: null});
                 })
             ));
+        const answerUploads = this.answers.controls
+            .filter(answer => answer.controls.image.value?.file)
+            .map(answer => {
+                const image = answer.controls.image.value!;
+                return this.eventService.uploadDataAnalysisQuestionImage(image.file!).pipe(
+                    map(url => {
+                        URL.revokeObjectURL(image.url);
+                        answer.controls.image.setValue({...image, url, file: null});
+                    })
+                );
+            });
+        const uploads = [...questionUploads, ...answerUploads];
         return uploads.length ? forkJoin(uploads) : of(null);
     }
 
@@ -163,7 +211,12 @@ export class QuestionEditorModalComponent implements OnInit, OnDestroy {
         return {
             question,
             images: images.map(({url, alt}) => ({url, alt})),
-            answers: answers.map(({answer}, i) => ({answer, isCorrect: i === correctIndex, selected: false}))
+            answers: answers.map(({answer, image}, i) => ({
+                answer,
+                ...(image ? {image: {url: image.url, alt: image.alt}} : {}),
+                isCorrect: i === correctIndex,
+                selected: false
+            }))
         };
     }
 
@@ -187,5 +240,10 @@ export class QuestionEditorModalComponent implements OnInit, OnDestroy {
 
     private revokePreview(image: ImageForm): void {
         if (image.controls.file.value) URL.revokeObjectURL(image.controls.url.value);
+    }
+
+    private revokeAnswerPreview(answer: AnswerForm): void {
+        const image = answer.controls.image.value;
+        if (image?.file) URL.revokeObjectURL(image.url);
     }
 }

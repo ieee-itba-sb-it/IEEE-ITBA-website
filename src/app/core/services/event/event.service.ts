@@ -38,6 +38,7 @@ import {
     parseArgentineDate
 } from "../../../shared/argentina-time";
 import {
+    Answer,
     areExamsOpen,
     DATA_ANALYSIS_DEFAULT_PASSING_SCORE,
     DATA_ANALYSIS_EXAM_DAYS,
@@ -51,6 +52,7 @@ import {
     getStudentStatus,
     Question,
     QuestionDraft,
+    QuestionImage,
     StudentStatus,
     UserExam
 } from "../../../shared/models/event/data_analysis/exams";
@@ -747,7 +749,7 @@ export class EventService {
         return from(deleteDoc(this.getDataAnalysisQuestionRef(id)));
     }
 
-    // Uploads an image for a question and returns its public URL
+    // Uploads an image for a question or one of its answers and returns its public URL
     public uploadDataAnalysisQuestionImage(file: File): Observable<string> {
         const name = file.name.replace(/[^a-zA-Z0-9.\-_]+/g, '-');
         const path = `${EventService.questionImagesFolder}/${Date.now()}-${name}`;
@@ -759,16 +761,18 @@ export class EventService {
         const stored: Question = {
             id: question.id,
             question: question.question.trim(),
-            answers: question.answers.map(answer => ({
-                answer: answer.answer.trim(),
-                isCorrect: answer.isCorrect,
-                selected: false
-            }))
+            answers: question.answers.map(answer => {
+                const stored: Answer = {answer: answer.answer.trim(), isCorrect: answer.isCorrect, selected: false};
+                if (answer.image) stored.image = EventService.toStoredImage(answer.image);
+                return stored;
+            })
         };
-        if (question.images?.length) {
-            stored.images = question.images.map(({url, alt}) => alt?.trim() ? {url, alt: alt.trim()} : {url});
-        }
+        if (question.images?.length) stored.images = question.images.map(EventService.toStoredImage);
         return stored;
+    }
+
+    private static toStoredImage({url, alt}: QuestionImage): QuestionImage {
+        return alt?.trim() ? {url, alt: alt.trim()} : {url};
     }
 
     private selectRandom(questions: Question[], questionCount: number): Question[] {

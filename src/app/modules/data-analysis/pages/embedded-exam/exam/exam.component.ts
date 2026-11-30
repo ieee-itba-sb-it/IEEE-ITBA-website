@@ -93,7 +93,8 @@ export class ExamComponent implements OnInit {
             this.answersArray.push(
                 this.fb.group({
                     questionId: [q.id],
-                    answer: ['']
+                    // Index of the chosen option: options without text could not be told apart by their text
+                    answer: [null as number | null]
                 })
             );
         });
@@ -107,12 +108,12 @@ export class ExamComponent implements OnInit {
         if(!this.dataAnalysisUser || !this.currentExam || this.submitting || this.examClosed) return
 
         const submittedQuestions: Question[] = this.questions.map((q, i) => {
-            const selectedAnswer = this.answersArray.controls[i].value.answer;
+            const selectedIndex: number | null = this.answersArray.controls[i].value.answer;
             return {
                 ...q,
-                answers: q.answers.map(a => ({
+                answers: q.answers.map((a, j) => ({
                     ...a,
-                    selected: a.answer === selectedAnswer
+                    selected: j === selectedIndex
                 }))
             };
         });
@@ -148,8 +149,9 @@ export class ExamComponent implements OnInit {
         });
     }
 
-    getSelectedAnswer(answers: Answer[]): string {
-        return answers.find(a => a.selected)?.answer ?? '';
+    // Index of the option the student chose, -1 when they left the question blank
+    getSelectedAnswer(answers: Answer[]): number {
+        return answers.findIndex(a => a.selected);
     }
 
     goBack() {
