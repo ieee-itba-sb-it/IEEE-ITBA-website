@@ -58,7 +58,7 @@ export type DataAnalysisUser = {
 export const DATA_ANALYSIS_EXAM_DAYS = 7;
 
 // Questions taken at random from the pool for each exam
-export const DATA_ANALYSIS_EXAM_QUESTION_COUNT = 3;
+export const DATA_ANALYSIS_EXAM_QUESTION_COUNT = 12;
 
 // Percentage of correct answers needed to pass, when the event does not define one
 export const DATA_ANALYSIS_DEFAULT_PASSING_SCORE = 83;

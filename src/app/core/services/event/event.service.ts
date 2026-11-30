@@ -775,9 +775,10 @@ export class EventService {
         return alt?.trim() ? {url, alt: alt.trim()} : {url};
     }
 
+    // Takes at most the questions in the pool: with fewer than questionCount the exam is shorter, never broken
     private selectRandom(questions: Question[], questionCount: number): Question[] {
         const toReturn: Question[] = [];
-        while (questionCount > 0) {
+        while (questionCount > 0 && questions.length > 0) {
             const randInt = Math.floor(Math.random() * questions.length);
             toReturn.push(questions[randInt]);
             questions.splice(randInt, 1);
