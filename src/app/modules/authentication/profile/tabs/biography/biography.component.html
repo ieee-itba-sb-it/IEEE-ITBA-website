@@ -1,0 +1,39 @@
+<mat-card appearance="outlined" [class.shake]="shake" class="card pb-2">
+    <mat-card-header>
+        <h2 class="card-title my-2">{{ 'PROFILE.TITLES.BIOGRAPHY' | translate }}</h2>
+    </mat-card-header>
+    <mat-card-content>
+        <p class="description">{{ 'PROFILE.MESSAGES.BIOGRAPHY_DESCRIPTION' | translate }}</p>
+        <form id="biography-form">
+            <mat-form-field class="w-100 mt-2">
+                <mat-label for="biography">{{ 'PROFILE.LABELS.BIOGRAPHY' | translate }}:</mat-label>
+                <textarea
+                    name="biography"
+                    id="biography"
+                    [(ngModel)]="changes"
+                    [disabled]="loading"
+                    [maxlength]="MAX_LENGTH"
+                    [placeholder]="'PROFILE.LABELS.BIOGRAPHY_PLACEHOLDER' | translate"
+                    rows="8"
+                    matInput
+                ></textarea>
+                <mat-hint align="end">{{ changes.length }}/{{ MAX_LENGTH }}</mat-hint>
+            </mat-form-field>
+        </form>
+    </mat-card-content>
+</mat-card>
+
+<div class="confirm-buttons">
+    <button mat-raised-button (click)="saveBio()" [disabled]="!canSave()" color="primary" type="button">
+        <mdb-icon fas [icon]="saving ? 'rotate' : 'save'" [class.rotate]="saving"></mdb-icon>
+        <span class="ml-2">{{ 'PROFILE.BUTTONS.SAVE' | translate }}</span>
+    </button>
+    <button mat-raised-button [disabled]="!hasChange()" (click)="discardChanges()" color="warn" type="button">
+        <mdb-icon fas icon="times" class="mr-1"></mdb-icon>
+        {{ 'PROFILE.BUTTONS.RESTORE' | translate }}
+    </button>
+    <button mat-raised-button [disabled]="!hasBio() || deleting" (click)="confirmDeleteBio()" type="button">
+        <mdb-icon fas [icon]="deleting ? 'rotate' : 'trash'" [class.rotate]="deleting" class="mr-1"></mdb-icon>
+        {{ 'PROFILE.BUTTONS.DELETE_BIOGRAPHY' | translate }}
+    </button>
+</div>

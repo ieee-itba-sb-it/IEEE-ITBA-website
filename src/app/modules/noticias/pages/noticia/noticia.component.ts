@@ -16,6 +16,8 @@ import {DynamicSeoService} from "../../../../core/services/seo/seo-dynamic.servi
 import {FormBuilder, FormControl, FormGroup, Validators} from "@angular/forms";
 import {addDoc, collection, doc} from "@angular/fire/firestore";
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import {AuthorBioService} from '../../../../core/services/author-bio/author-bio.service';
+import {AuthorBio} from '../../../../shared/models/author-bio/author-bio';
 
 @Component({
     selector: 'app-noticia',
@@ -34,6 +36,8 @@ export class NoticiaComponent implements OnInit {
     recommendedNews$: Observable<NewsItem[]>;
     isUserAuthorOrAdmin: boolean;
     comments$: Observable<NewsComment[]>;
+    authorBio$: Observable<AuthorBio | null>;
+    private authorBioNewsReference: string;
     comments: NewsComment[];
     modalRef: MDBModalRef | null = null;
     commentForm: FormGroup;
@@ -83,7 +87,7 @@ export class NoticiaComponent implements OnInit {
                 private blogService: BlogService, private cookieService: CookieService,
                 private authService: AuthService, private router: Router,
                 private modalService: MDBModalService, private seoService: DynamicSeoService,
-                private sanitizer: DomSanitizer) {
+                private sanitizer: DomSanitizer, private authorBioService: AuthorBioService) {
         this.blogService.setCollectionName(blogCollectionName);
 
         this.blogService.retrieveListedDocsSize();
@@ -121,6 +125,11 @@ export class NoticiaComponent implements OnInit {
             ([user, news]) => {
                 this.userData = user;
                 if (news && news.date) this.recommendedNews$ = this.blogService.getRecommendedNews(news.date);
+                // Se busca la biografía una sola vez por noticia (este observable también emite al cambiar el usuario)
+                if (news && news.reference !== this.authorBioNewsReference) {
+                    this.authorBioNewsReference = news.reference;
+                    this.authorBio$ = this.authorBioService.getBioForNews(news);
+                }
                 if (user != null && news != null)
                     this.isUserAuthorOrAdmin = (user.fullname == news.author && user.roles.includes(roles.contentCreator)) || user.roles.includes(roles.admin);
                 else

@@ -249,6 +249,7 @@ export class BlogService {
                     newsItem.listed,
                     newsItem.tags,
                     newsItem.ratings,
+                    newsItem.authorId,
                 )
             );
         });

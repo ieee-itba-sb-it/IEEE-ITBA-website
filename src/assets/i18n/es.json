@@ -460,7 +460,8 @@
     "RATING": "¿Que te pareció la noticia?",
     "EDIT-NEW": "Editar noticia",
     "DELETE_COMMENT": "Borrar Comentario",
-    "COMMENT_BY": "Comentario realizado por"
+    "COMMENT_BY": "Comentario realizado por",
+    "ABOUT_AUTHOR": "Sobre el autor"
   },
   "IEEEXTREME": {
     "PAGETITLE": "ITBA IEEE | IEEExtreme",
@@ -1575,17 +1576,21 @@
       "PAGEDESCRIPTION": "Perfil de usuario de IEEE ITBA",
       "TABS": {
           "GENERAL": "General",
-          "SECURITY": "Seguridad"
+          "SECURITY": "Seguridad",
+          "BIOGRAPHY": "Biografía"
       },
       "TITLES": {
           "PROFILE_GENERAL": "Información del perfil",
           "PROFILE_EXTRA": "Información extra",
           "ACCOUNT_SECURITY": "Seguridad de la cuenta",
           "PASSWORD_CHANGE": "Cambiar contraseña",
-          "ACCOUNT_ACTIONS": "Acciones de la cuenta"
+          "ACCOUNT_ACTIONS": "Acciones de la cuenta",
+          "BIOGRAPHY": "Biografía de autor"
       },
       "LABELS": {
-        "LINKEDIN": "LinkedIn (URL)"
+        "LINKEDIN": "LinkedIn (URL)",
+        "BIOGRAPHY": "Biografía",
+        "BIOGRAPHY_PLACEHOLDER": "Cuenta brevemente quién eres, qué estudias o en qué temas te especializas..."
       },
       "MESSAGES": {
           "VERIFIED_EMAIL": "Tu Email ya ha sido verificado",
@@ -1595,14 +1600,23 @@
           "SUCCESS_ACCOUNT_DELETION": "Tu cuenta fue eliminada exitosamente",
           "SUCCESS_EMAIL_VERIFICATION": "Tu Email fue verificado exitosamente",
           "SUCCESS_PASSWORD_CHANGE": "Tu contraseña fue cambiada exitosamente",
-          "EMAIL_SENT": "Se ha enviado un link a tu Email"
+          "EMAIL_SENT": "Se ha enviado un link a tu Email",
+          "BIOGRAPHY_DESCRIPTION": "Tu biografía se mostrará debajo de cada noticia que escribas. Si la dejas vacía, esa sección no aparecerá.",
+          "BIOGRAPHY_SAVED": "Tu biografía fue guardada exitosamente",
+          "BIOGRAPHY_DELETED": "Tu biografía fue eliminada exitosamente",
+          "BIOGRAPHY_DELETE_CONFIRM": "¿Seguro que quieres eliminar tu biografía? Dejará de mostrarse en todas tus noticias."
       },
       "ERRORS": {
           "FILE_SIZE": "El tamaño del archivo no puede superar los 2MB",
           "FILE_TYPE": "El archivo debe ser una imagen",
           "FILE_EXTENSION": "Solo se permiten archivos con extensión JPG, JPEG o PNG",
           "COMPRESSION_FAILED": "La compresión de imagen falló, intente con otro archivo",
-          "STORAGE/UNAUTHORIZED": "No tienes permiso para realizar esta acción"
+          "STORAGE/UNAUTHORIZED": "No tienes permiso para realizar esta acción",
+          "BIOGRAPHY_PERMISSION_DENIED": "No tienes permiso para modificar la biografía. Solo los redactores pueden hacerlo.",
+          "BIOGRAPHY_UNAVAILABLE": "No pudimos conectarnos con el servidor. Revisa tu conexión e inténtalo de nuevo.",
+          "BIOGRAPHY_LOAD": "No pudimos cargar tu biografía. Inténtalo de nuevo más tarde.",
+          "BIOGRAPHY_SAVE": "No pudimos guardar tu biografía. Inténtalo de nuevo más tarde.",
+          "BIOGRAPHY_DELETE": "No pudimos eliminar tu biografía. Inténtalo de nuevo más tarde."
       },
       "BUTTONS": {
           "PICTURE_UPLOAD": "Subir foto",
@@ -1611,7 +1625,8 @@
           "RESTORE": "Restablecer",
           "VERIFY_EMAIL": "Verificar Email",
           "REQUEST_CHANGE": "Solicitar Cambio",
-          "DELETE_ACCOUNT": "Eliminar Cuenta"
+          "DELETE_ACCOUNT": "Eliminar Cuenta",
+          "DELETE_BIOGRAPHY": "Eliminar Biografía"
       }
   },
   "ALERT_MODAL": {
@@ -1619,6 +1634,9 @@
         "ERROR": "Ha ocurrido un error",
         "SUCCESS": "Enhorabuena",
         "WARNING": "Advertencia"
+      },
+      "BUTTONS": {
+        "CANCEL": "Cancelar"
       }
   }
 }

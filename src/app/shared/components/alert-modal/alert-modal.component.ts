@@ -12,6 +12,10 @@ export type AlertModalType = "success" | "error" | "warning";
 export class AlertModalComponent implements OnInit {
     @Input() type: AlertModalType; // Success, error or warning
     @Input() message: string; // Both translate code and plain text work
+    // Optional: when set, the modal asks for confirmation and emits `confirmed` if the user accepts
+    @Input() confirmText?: string;
+    @Input() cancelText: string = "ALERT_MODAL.BUTTONS.CANCEL";
+    @Output() confirmed = new EventEmitter<void>();
 
     icons = {
         "success": "check",
@@ -27,6 +31,11 @@ export class AlertModalComponent implements OnInit {
                 if (res) this.message = res;
             }
         });
+    }
+
+    confirm(): void {
+        this.confirmed.emit();
+        this.modalRef.hide();
     }
 
 }

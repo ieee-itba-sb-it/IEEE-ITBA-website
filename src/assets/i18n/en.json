@@ -404,7 +404,8 @@
     "RATING": "What do you think about the post?",
     "EDIT-NEW": "Edit news",
     "DELETE_COMMENT": "Delete Comment",
-    "COMMENT_BY": "Comment made by"
+    "COMMENT_BY": "Comment made by",
+    "ABOUT_AUTHOR": "About the author"
   },
   "IEEEXTREME": {
     "PAGETITLE": "ITBA IEEE | IEEExtreme",
@@ -1521,17 +1522,21 @@
     "PAGEDESCRIPTION": "IEEE ITBA Profile",
     "TABS": {
         "GENERAL": "General",
-        "SECURITY": "Security"
+        "SECURITY": "Security",
+        "BIOGRAPHY": "Biography"
     },
     "TITLES": {
         "PROFILE_GENERAL": "Profile Information",
         "PROFILE_EXTRA": "Extra Information",
         "ACCOUNT_SECURITY": "Account Security",
         "PASSWORD_CHANGE": "Change Password",
-        "ACCOUNT_ACTIONS": "Account Actions"
+        "ACCOUNT_ACTIONS": "Account Actions",
+        "BIOGRAPHY": "Author biography"
     },
     "LABELS": {
-        "LINKEDIN": "LinkedIn (URL)"
+        "LINKEDIN": "LinkedIn (URL)",
+        "BIOGRAPHY": "Biography",
+        "BIOGRAPHY_PLACEHOLDER": "Briefly tell readers who you are, what you study or what topics you specialize in..."
     },
     "MESSAGES": {
       "VERIFIED_EMAIL": "Your Email has already been verified",
@@ -1541,14 +1546,23 @@
       "SUCCESS_ACCOUNT_DELETION": "Your account has been successfully deleted",
       "SUCCESS_EMAIL_VERIFICATION": "Your Email has been successfuly verified",
       "SUCCESS_PASSWORD_CHANGE": "Your password has been successfuly changed",
-      "EMAIL_SENT": "A link has been send to your Email"
+      "EMAIL_SENT": "A link has been send to your Email",
+      "BIOGRAPHY_DESCRIPTION": "Your biography will be shown below every news article you write. If left empty, that section will not appear.",
+      "BIOGRAPHY_SAVED": "Your biography has been successfully saved",
+      "BIOGRAPHY_DELETED": "Your biography has been successfully deleted",
+      "BIOGRAPHY_DELETE_CONFIRM": "Are you sure you want to delete your biography? It will no longer be shown on any of your news."
     },
     "ERRORS": {
           "FILE_SIZE": "File size must not exceed 2MB",
           "FILE_TYPE": "File must be an image",
           "FILE_EXTENSION": "Only JPG, JPEG or PNG images are allowed",
           "COMPRESSION_FAILED": "Image compression failed, try with another file",
-          "STORAGE/UNAUTHORIZED": "You are not authorized to perform this action"
+          "STORAGE/UNAUTHORIZED": "You are not authorized to perform this action",
+          "BIOGRAPHY_PERMISSION_DENIED": "You don't have permission to edit the biography. Only writers can do it.",
+          "BIOGRAPHY_UNAVAILABLE": "We couldn't reach the server. Check your connection and try again.",
+          "BIOGRAPHY_LOAD": "We couldn't load your biography. Please try again later.",
+          "BIOGRAPHY_SAVE": "We couldn't save your biography. Please try again later.",
+          "BIOGRAPHY_DELETE": "We couldn't delete your biography. Please try again later."
     },
     "BUTTONS": {
         "PICTURE_UPLOAD": "Upload picture",
@@ -1557,7 +1571,8 @@
         "RESTORE": "Restore",
         "VERIFY_EMAIL": "Verify Email",
         "REQUEST_CHANGE": "Request Change",
-        "DELETE_ACCOUNT": "Delete Account"
+        "DELETE_ACCOUNT": "Delete Account",
+        "DELETE_BIOGRAPHY": "Delete Biography"
     }
   },
   "ALERT_MODAL": {
@@ -1565,6 +1580,9 @@
         "ERROR": "An error ocurred",
         "SUCCESS": "Congratulations",
         "WARNING": "Warning"
+      },
+      "BUTTONS": {
+        "CANCEL": "Cancel"
       }
   }
 

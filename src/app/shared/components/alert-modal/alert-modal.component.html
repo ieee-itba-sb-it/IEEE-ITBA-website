@@ -13,3 +13,11 @@
 <div class="modal-body">
     <p>{{ message }}</p>
 </div>
+<div *ngIf="confirmText" class="modal-footer">
+    <button mat-raised-button type="button" (click)="modalRef.hide()">
+        {{ cancelText | translate }}
+    </button>
+    <button mat-raised-button type="button" class="button-danger" (click)="confirm()">
+        {{ confirmText | translate }}
+    </button>
+</div>

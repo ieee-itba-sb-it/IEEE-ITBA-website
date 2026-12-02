@@ -186,6 +186,22 @@ service cloud.firestore {
       allow write: if hasRole("admin");
     }
 
+    // Biografías de autores: públicas para lectura. Cada writer solo puede escribir la suya (id = uid)
+    function isValidAuthorBio(userId) {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['uID', 'fullname', 'photoURL', 'bio'])
+        && data.uID == userId
+        && data.fullname is string
+        && (data.photoURL == null || data.photoURL is string)
+        && data.bio is string && data.bio.size() > 0 && data.bio.size() <= 1000;
+    }
+
+    match /author-bios/{userId} {
+      allow read;
+      allow create, update: if hasRole("writer") && request.auth.uid == userId && isValidAuthorBio(userId);
+      allow delete: if (hasRole("writer") && request.auth.uid == userId) || hasRole("admin");
+    }
+
     match /{path=**}/comments/{comment} {
         allow read;
         allow create: if isSignedIn();

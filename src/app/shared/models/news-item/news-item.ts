@@ -3,6 +3,7 @@ export interface NewsItem {
   content: string;
   imageUrl: string;
   author: string;
+  authorId?: string;
   reference: string;
   date: Date;
   listed: boolean;

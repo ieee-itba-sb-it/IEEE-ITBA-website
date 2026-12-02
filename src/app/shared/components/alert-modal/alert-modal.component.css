@@ -14,3 +14,12 @@
 .modal-title.warning {
     color: var(--bs-ieee-dark-yellow);
 }
+
+.modal-footer {
+    gap: .5rem;
+}
+
+.button-danger {
+    background-color: var(--bs-ieee-bright-red-60) !important;
+    color: white !important;
+}

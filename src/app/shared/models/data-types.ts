@@ -14,8 +14,11 @@ export function createNewsItem(
     reference: string,
     listed: boolean,
     tags: string[],
-    ratings: number[]): NewsItem {
-    return { title, content, imageUrl, date: parseTimestamp(date), author, reference, listed, tags, ratings };
+    ratings: number[],
+    authorId?: string): NewsItem {
+    const newsItem: NewsItem = { title, content, imageUrl, date: parseTimestamp(date), author, reference, listed, tags, ratings };
+    if (authorId) newsItem.authorId = authorId;
+    return newsItem;
 }
 
 const parseTimestamp = (date: Date | Timestamp | { _seconds: number, _nanoseconds: number }): Date => {

@@ -6,6 +6,7 @@ import { SharedModule } from 'src/app/shared/shared.module';
 import { MatCardModule } from '@angular/material/card';
 import { SecurityComponent } from './tabs/security/security.component';
 import { GeneralComponent } from './tabs/general/general.component';
+import { BiographyComponent } from './tabs/biography/biography.component';
 import { MatListModule } from '@angular/material/list';
 import { MDBBootstrapModule } from 'angular-bootstrap-md';
 import { MissingTranslationHandler, TranslateLoader, TranslateModule } from '@ngx-translate/core';
@@ -18,6 +19,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { FormsModule } from '@angular/forms';
 import {NgxImageCompressService} from 'ngx-image-compress';
 import { UploadPictureInputComponent } from '../../../shared/components/upload-picture-input/upload-picture-input.component';
+import { AuthGuardService } from 'src/app/core/services/authorization-guard/auth-guard.service';
+import { roles } from 'src/app/shared/models/roles/roles.enum';
 
 const routes: Routes = [{
     path: '',
@@ -25,7 +28,13 @@ const routes: Routes = [{
     children: [
         { path: '', redirectTo: 'general', pathMatch: 'full' },
         { path: 'general', component: GeneralComponent },
-        { path: 'security', component: SecurityComponent }
+        { path: 'security', component: SecurityComponent },
+        {
+            path: 'biography',
+            component: BiographyComponent,
+            canActivate: [AuthGuardService],
+            data: { expectedRole: [roles.contentCreator] }
+        }
     ]
 }];
 
@@ -35,7 +44,8 @@ export const routing = RouterModule.forChild(routes);
     declarations: [
         ProfileComponent,
         SecurityComponent,
-        GeneralComponent
+        GeneralComponent,
+        BiographyComponent
     ],
     imports: [
         routing,

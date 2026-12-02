@@ -24,6 +24,18 @@
             <div class="news-content word-break pb-5">
                 <div [innerHTML]="getSanitizedContent(newsData.content)"></div>
             </div>
+            <div *ngIf="(authorBio$ | async) as authorBio" class="author-bio">
+                <h2>{{ "NEWS.ABOUT_AUTHOR" | translate }}</h2>
+                <mat-card appearance="outlined" class="author-bio-card">
+                    <mat-card-content class="author-bio-content">
+                        <app-profile-picture size="75px" [src]="authorBio.photoURL"></app-profile-picture>
+                        <div class="author-bio-info">
+                            <h3 class="author-bio-name">{{ newsData.author }}</h3>
+                            <p class="author-bio-text word-break">{{ authorBio.bio }}</p>
+                        </div>
+                    </mat-card-content>
+                </mat-card>
+            </div>
             <div class="news-ratings">
                 <h2>{{"NEWS.RATING" | translate}}</h2>
                 <mat-chip-listbox *ngIf="newsData !== undefined" aria-label="Emoji selection">

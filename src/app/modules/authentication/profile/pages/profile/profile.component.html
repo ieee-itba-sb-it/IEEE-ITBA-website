@@ -8,7 +8,7 @@
             </div>
         </div>
         <mat-nav-list>
-            <div *ngFor="let tab of tabs" [class.selected]="url.split('/')[2] === tab.link">
+            <div *ngFor="let tab of visibleTabs$ | async" [class.selected]="url.split('/')[2] === tab.link">
                 <a mat-list-item
                 class="tab-item"
                 [activated]="tab.isActive"

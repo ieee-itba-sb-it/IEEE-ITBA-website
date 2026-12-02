@@ -715,6 +715,7 @@ export class WriteNewsComponent implements OnInit, OnDestroy {
     submitNews() {
         if (!this.newsReference) {
             this.newsContent.author = this.getAuthorName();
+            this.newsContent.authorId = this.user.uID;
             this.newsContent.reference = encodeURIComponent(sanitizeString(this.newsContent.title) + '-' + this.blogService.docsSize.getValue());
             this.newsContent.tags = this.currentTags();
         }
