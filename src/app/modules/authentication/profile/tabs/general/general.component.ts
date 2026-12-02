@@ -74,8 +74,12 @@ export class GeneralComponent implements OnInit {
             )
         }
 
+        // Si se subió una foto nueva se guarda su URL pública (no la imagen en base64 que está en changes)
         operation$.pipe(
-            concatMap(newpath => this.authService.updateProfile({photoURL: newpath, ...this.changes}))
+            concatMap(newpath => this.authService.updateProfile({
+                ...this.changes,
+                photoURL: newpath !== undefined ? newpath : this.changes.photoURL
+            }))
         ).subscribe({
             next: () => {
                 this.loading = false;

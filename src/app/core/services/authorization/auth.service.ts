@@ -34,6 +34,8 @@ import { StorageService } from '../storage/storage.service';
 import {get} from "@angular/fire/database";
 import {getAll} from "@angular/fire/remote-config";
 import {IEEEMember} from "../../../shared/models/team-member";
+import {roles} from "../../../shared/models/roles/roles.enum";
+import {AuthorBioService} from "../author-bio/author-bio.service";
 
 @Injectable({
     providedIn: 'root',
@@ -50,7 +52,7 @@ export class AuthService {
     googleProvider: GoogleAuthProvider;
 
     // Constructor
-    constructor(private firebaseAuth: Auth, private supabaseStorage: StorageService, private afs: Firestore) {
+    constructor(private firebaseAuth: Auth, private supabaseStorage: StorageService, private afs: Firestore, private authorBioService: AuthorBioService) {
         this.googleProvider = new GoogleAuthProvider();
         this.user = firebaseAuth.currentUser;
         // Seteamos observer
@@ -175,6 +177,7 @@ export class AuthService {
             let data = { ...newUser };
             updateProfile(this.firebaseAuth.currentUser, {displayName: newUser.fullname})
                 .then(() => updateDoc(doc(this.afs, 'users', newUser.email), data))
+                .then(() => this.syncPublicProfile(newUser))
                 .then(() => {
                     this.account = newUser;
                     this.accountObs.next(this.account);
@@ -183,6 +186,14 @@ export class AuthService {
                 .catch((err: AuthError | FirestoreError) => subscriber.error(err))
                 .finally(() => subscriber.complete());
         });
+    }
+
+    // Actualiza las copias públicas del perfil (el documento users es privado y no lo pueden leer los visitantes).
+    // Un error acá no debe impedir guardar el perfil: la copia queda desactualizada hasta el próximo guardado.
+    private syncPublicProfile(user: IEEEuser): Promise<void> {
+        if (!user.roles?.includes(roles.contentCreator)) return Promise.resolve();
+        return this.authorBioService.syncPhoto(user.uID, user.photoURL)
+            .catch(err => console.error('No se pudo sincronizar la foto de la biografía', err));
     }
 
     updateProfilePic(imageurl: string, extension: string): Observable<string> {
