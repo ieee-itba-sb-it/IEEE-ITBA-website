@@ -7,7 +7,7 @@ import {
     UserExam,
     DataAnalysisUser,
     ExamAccess,
-    ExamDayClosedError,
+    ExamsClosedError,
     DATA_ANALYSIS_EXAM_QUESTION_COUNT
 } from "src/app/shared/models/event/data_analysis/exams"
 import {EventService} from "../../../../../core/services/event/event.service";
@@ -29,7 +29,7 @@ export class ExamComponent implements OnInit {
     submitting = false;
     // i18n key of the submit error, null when there is none
     submitError: string | null = null;
-    // The exam was started on a previous day: it can no longer be submitted
+    // The exams ended while the student was taking the exam: it can no longer be submitted
     examClosed = false;
 
     currentExam: UserExam | null = null;
@@ -137,9 +137,9 @@ export class ExamComponent implements OnInit {
             },
             error: err => {
                 this.submitting = false;
-                if (err instanceof ExamDayClosedError) {
+                if (err instanceof ExamsClosedError) {
                     this.examClosed = true;
-                    this.submitError = 'DATAANALYSIS.EMBEDDED_EXAM.EXAM.SUBMIT_ERROR_DAY_CLOSED';
+                    this.submitError = 'DATAANALYSIS.EMBEDDED_EXAM.EXAM.SUBMIT_ERROR_EXAMS_CLOSED';
                     return;
                 }
                 // The answers stay in the form so the student can submit again

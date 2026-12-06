@@ -1,7 +1,7 @@
 import {Event, EventDate, EventStatus} from "../../models/event/event";
 import {getArgentineDate, getArgentineTime, parseArgentineDate} from "../../argentina-time";
 import {getEditionId} from "../../models/event/data_analysis/inscription";
-import {DATA_ANALYSIS_EXAM_DAYS} from "../../models/event/data_analysis/exams";
+import {getExamsEnd} from "../../models/event/data_analysis/exams";
 
 export type ScheduleError = {
     key: string;
@@ -28,13 +28,6 @@ type ScheduleInput = {
     initialEdition: InitialEditionState;
 };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-const addDays = (isoDate: string, days: number): string => {
-    const [year, month, day] = isoDate.split('-').map(Number);
-    return getArgentineDate(new Date(new Date(year, month - 1, day).getTime() + days * DAY_MS));
-};
-
 // "yyyy-mm-dd" -> "dd/mm/yyyy"
 const display = (isoDate: string): string => isoDate.split('-').reverse().join('/');
 
@@ -46,29 +39,27 @@ const confirmedDate = (input: ScheduleInput, eventDate: EventDate) => {
     return date.status === EventStatus.CONFIRMED && input.isEventDateValid(eventDate) ? date : null;
 };
 
-// The exams (one per day) must fall within the event dates
+// The exams start within the event and close when it ends
 function getExamErrors(input: ScheduleInput): ScheduleError[] {
     const event = confirmedDate(input, EventDate.EVENT);
     if (!event || !input.examStartDate) return [];
 
-    const days = DATA_ANALYSIS_EXAM_DAYS.toString();
     if (!event.isPeriod) {
-        return [{key: 'EVENT_NOT_PERIOD', params: {days}}];
+        return [{key: 'EVENT_NOT_PERIOD'}];
     }
 
     const eventStart = getArgentineDate(event.date);
-    const eventEnd = getArgentineDate(event.lastDate);
-    const examStart = input.examStartDate.split('T')[0];
-    const examEnd = addDays(examStart, DATA_ANALYSIS_EXAM_DAYS - 1);
+    const [examDate, examTime] = input.examStartDate.split('T');
+    const examStart = parseArgentineDate(examDate, examTime);
 
     const errors: ScheduleError[] = [];
-    if (examStart < eventStart) {
-        errors.push({key: 'EXAMS_START_BEFORE_EVENT', params: {examStart: display(examStart), eventStart: display(eventStart)}});
+    if (examDate < eventStart) {
+        errors.push({key: 'EXAMS_START_BEFORE_EVENT', params: {examStart: display(examDate), eventStart: display(eventStart)}});
     }
-    if (examEnd > eventEnd) {
+    if (examStart.getTime() >= event.lastDate.getTime()) {
         errors.push({
-            key: 'EXAMS_END_AFTER_EVENT',
-            params: {days, examStart: display(examStart), examEnd: display(examEnd), eventEnd: display(eventEnd)}
+            key: 'EXAMS_START_AFTER_EVENT_END',
+            params: {examStart: displayDateTime(examStart), eventEnd: displayDateTime(event.lastDate)}
         });
     }
     return errors;
@@ -126,12 +117,7 @@ export function getDataAnalysisScheduleErrors(input: ScheduleInput): ScheduleErr
     ];
 }
 
-// When the course of an edition ends: the event end date, or the last exam day when the event has no period
+// When the course of an edition ends: the event end, when the exams close too
 export function getDataAnalysisCourseEnd(event: Event): Date | null {
-    const eventDate = event.dates[EventDate.EVENT];
-    if (eventDate.status === EventStatus.CONFIRMED && eventDate.isPeriod) return eventDate.lastDate;
-    if (!event.examStartDate) return null;
-
-    const examStart: Date = (event.examStartDate as any)?.toDate ? (event.examStartDate as any).toDate() : new Date(event.examStartDate);
-    return new Date(examStart.getTime() + (DATA_ANALYSIS_EXAM_DAYS - 1) * DAY_MS);
+    return getExamsEnd(event);
 }

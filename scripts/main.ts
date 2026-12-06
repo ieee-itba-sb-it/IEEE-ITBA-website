@@ -3,6 +3,7 @@ import {migrateNewsToNewFormat} from "./migrations/migrate-news-to-new-format";
 import {seedDataAnalysisEdition, seedQuestions} from "./seed";
 import {deleteAsimovCollections} from "./asimov/delete-asimov-collections";
 import {migrateDataAnalysisImageToJpg} from "./migrations/migrate-data-analysis-image-to-jpg";
+import {migrateDataAnalysisExamAttempts} from "./migrations/migrate-data-analysis-exam-attempts";
 
 // USO EN PROD (Descomentar)
 // WINDOWS
@@ -27,6 +28,8 @@ async function main() {
     await seedQuestions();
     await seedDataAnalysisEdition();
     await migrateDataAnalysisImageToJpg();
+    // Extiende los examenes de la edicion 2026-2C una semana y reinicia a los alumnos que no aprobaron
+    await migrateDataAnalysisExamAttempts();
 }
 
 main();

@@ -1,5 +1,4 @@
 import {FieldValue, getFirestore} from "firebase-admin/firestore";
-import {DATA_ANALYSIS_EXAM_DAYS} from "../src/app/shared/models/event/data_analysis/exams";
 import {
     DataAnalysisInscription,
     DataAnalysisMetrics,
@@ -225,7 +224,7 @@ async function writeEdition(editionRef: FirebaseFirestore.DocumentReference, ins
 // Leaves DATA_ANALYSIS with a consistent timeline, the current edition and the previous one with sample students
 // and their metrics:
 // - event (the course) confirmed from two days ago, with theory classes until the exams start today at noon, until the
-//   last exam day
+//   exams close a week later
 // - inscription open from a week before the event until just before the exams start (it may stay open during the
 //   theory classes)
 // Re-running it resets both editions
@@ -238,7 +237,8 @@ export async function seedDataAnalysisEdition() {
     examStart.setHours(12, 0, 0, 0);
     const eventStart = new Date(examStart.getTime() - 2 * DAY_MS);
     const inscriptionStart = new Date(eventStart.getTime() - 7 * DAY_MS);
-    const eventEnd = new Date(examStart.getTime() + (DATA_ANALYSIS_EXAM_DAYS - 1) * DAY_MS);
+    // The exams last a week and close with the event
+    const eventEnd = new Date(examStart.getTime() + 6 * DAY_MS);
 
     await eventRef.set({
         dates: {

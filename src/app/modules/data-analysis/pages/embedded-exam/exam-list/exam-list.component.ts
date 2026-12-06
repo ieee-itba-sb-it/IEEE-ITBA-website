@@ -1,17 +1,29 @@
 import {Component, OnInit} from "@angular/core";
-import {DATA_ANALYSIS_EXAM_DAYS, DataAnalysisUser, UserExam} from "src/app/shared/models/event/data_analysis/exams";
+import {
+    DATA_ANALYSIS_EXAM_ATTEMPTS,
+    DataAnalysisUser,
+    ExamsPeriod,
+    getExamAttempts,
+    getExamsEnd,
+    getLastExam
+} from "src/app/shared/models/event/data_analysis/exams";
 import {take} from "rxjs";
 import {Router, ActivatedRoute} from "@angular/router";
 import {EventService} from 'src/app/core/services/event/event.service';
 import {AuthService} from 'src/app/core/services/authorization/auth.service';
 import {IeeeEvent} from "../../../../../shared/models/event/event";
 
+// One card per attempt
 interface Exam {
     id: number;
     title: string;
+    // It can be started (the next attempt) or continued (the started one)
     available: boolean;
+    inProgress: boolean;
     passed: boolean;
+    // The last attempt, already submitted: the only one that can be reviewed
     submitted: boolean;
+    // Used and failed, or never used before the exams closed
     expired: boolean;
 }
 
@@ -23,13 +35,16 @@ interface Exam {
 
 export class ExamListComponent implements OnInit {
     exams: Exam[];
-    // Today's exam: one from a previous day already counted for that day
-    userExam: UserExam | null = null
     passedCourse = false
-    currentDay: number = 1
     loading = true
     dataAnalysisUser: DataAnalysisUser | null = null;
     examStartDate:Date | null = null;
+    // Exact moment the exams open
+    examsStart: Date | null = null;
+    // Last moment to take the exams, null when the event has no end
+    examsEnd: Date | null = null;
+    examsPeriod = ExamsPeriod.NOT_STARTED;
+    protected readonly ExamsPeriod = ExamsPeriod;
     downloadingCertificate = false;
     certificateDownloadError = false;
 
@@ -68,35 +83,38 @@ export class ExamListComponent implements OnInit {
                             return;
                         }
                         this.examStartDate = this.eventService.normalizeDate(event.examStartDate);
-                        this.currentDay = this.eventService.calculateExamDay(event.examStartDate);
-                        this.userExam = this.eventService.getTodayExam(student);
-                        this.buildExamCards(this.userExam);
+                        this.examsStart = this.eventService.getDataAnalysisExamsStart(event);
+                        this.examsEnd = getExamsEnd(event);
+                        this.examsPeriod = this.eventService.getDataAnalysisExamsPeriod(event);
+                        this.buildExamCards(student);
                         this.loading = false;
                     });
                 });
             });
     }
 
-    buildExamCards(exam: UserExam | null) {
-        const passed = exam?.passed ?? false;
-        const submitted = exam?.submitted ?? false;
+    buildExamCards(student: DataAnalysisUser) {
+        const examsOpen = this.examsPeriod === ExamsPeriod.OPEN;
+        const attempts = getExamAttempts(student);
+        const lastExam = getLastExam(student);
 
-        this.exams = Array.from({length: DATA_ANALYSIS_EXAM_DAYS}, (_, i) => {
-            const day = i + 1;
+        this.exams = Array.from({length: DATA_ANALYSIS_EXAM_ATTEMPTS}, (_, i) => {
+            const attempt = i + 1;
+            const isLast = attempt === attempts && !!lastExam;
+            const inProgress = isLast && !lastExam.submitted;
+            const submitted = isLast && lastExam.submitted;
             return {
-                id: day,
-                title: `${day}`,
-                available: day === this.currentDay && !this.passedCourse && !submitted,
-                passed: passed && day === this.currentDay,
-                submitted: day === this.currentDay && submitted,
-                expired: day < this.currentDay
+                id: attempt,
+                title: `${attempt}`,
+                available: examsOpen
+                    && (inProgress || this.eventService.canStartExamAttempt(student, attempt)),
+                inProgress,
+                passed: submitted && lastExam.passed,
+                submitted,
+                expired: (attempt <= attempts && !inProgress && !(submitted && lastExam.passed))
+                    || (attempt > attempts && this.examsPeriod === ExamsPeriod.CLOSED)
             };
         });
-    }
-
-    isReviewAvailable(): boolean {
-        if (!this.userExam) return false;
-        return this.eventService.isReviewAvailable(this.userExam);
     }
 
     downloadCertificate() {

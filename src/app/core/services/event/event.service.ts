@@ -41,14 +41,17 @@ import {
     Answer,
     areExamsOpen,
     DATA_ANALYSIS_DEFAULT_PASSING_SCORE,
-    DATA_ANALYSIS_EXAM_DAYS,
+    DATA_ANALYSIS_EXAM_ATTEMPTS,
     DataAnalysisExamState,
     DataAnalysisStudentsPage,
     DataAnalysisStudentsSummary,
     DataAnalysisUser,
     ExamAccess,
-    ExamDayClosedError,
+    ExamsClosedError,
+    ExamsPeriod,
+    getExamAttempts,
     getExamsEnd,
+    getLastExam,
     getStudentStatus,
     Question,
     QuestionDraft,
@@ -537,8 +540,7 @@ export class EventService {
         }).pipe(
             map(({total, passed, event}) => {
                 const isCurrentEdition = this.getEditionId(event) === editionId;
-                const examsEnd = getExamsEnd(event?.examStartDate ? this.toDate(event.examStartDate) : null);
-                const examsOpen = areExamsOpen(isCurrentEdition, examsEnd);
+                const examsOpen = areExamsOpen(isCurrentEdition, getExamsEnd(event));
                 const notPassed = total - passed;
                 return {
                     total,
@@ -640,9 +642,10 @@ export class EventService {
         );
     }
 
-    // What the student can do with the exam of a course day: take it (generating it the first time they open it that
-    // day), review it once submitted, or nothing when it is not today's exam or they already passed the course
-    public getDataAnalysisExam(examDay: number, questionCount: number): Observable<DataAnalysisExamState> {
+    // What the student can do with an attempt: take it (starting it, which uses the attempt, when it is the next one),
+    // keep taking it while it is started, review it once submitted (only the last attempt is stored), or nothing when
+    // it is not their last or next attempt, the exams are closed or they already passed the course
+    public getDataAnalysisExam(attempt: number, questionCount: number): Observable<DataAnalysisExamState> {
         return forkJoin({
             user: this.authService.getCurrentUser().pipe(take(1)),
             event: this.getEvent(IeeeEvent.DATA_ANALYSIS).pipe(take(1))
@@ -653,60 +656,80 @@ export class EventService {
                 return this.getDataAnalysisUser(user).pipe(
                     switchMap((student): Observable<DataAnalysisExamState> => {
                         if (!student) return of({access: ExamAccess.INSCRIPTION});
-                        if (!this.isExamDayOpen(event, examDay)) return of({access: ExamAccess.UNAVAILABLE});
+                        if (!this.areDataAnalysisExamsOpen(event)) return of({access: ExamAccess.UNAVAILABLE});
 
                         const passingThreshold = (event?.passingScore ?? DATA_ANALYSIS_DEFAULT_PASSING_SCORE) / 100;
-                        const todayExam = this.getTodayExam(student);
-                        if (todayExam?.submitted) {
-                            return of({access: ExamAccess.REVIEW, student, exam: todayExam, passingThreshold});
+                        const lastExam = getLastExam(student);
+                        if (lastExam && attempt === getExamAttempts(student)) {
+                            const exam = {...lastExam, started: this.toDate(lastExam.started)};
+                            const access = exam.submitted ? ExamAccess.REVIEW : ExamAccess.OPEN;
+                            return of({access, student, exam, passingThreshold});
                         }
-                        if (student.passedCourse) return of({access: ExamAccess.UNAVAILABLE});
+                        if (!this.canStartExamAttempt(student, attempt)) return of({access: ExamAccess.UNAVAILABLE});
 
-                        const exam$ = todayExam ? of(todayExam) : this.generateExam(questionCount, student);
-                        return exam$.pipe(map(exam => ({access: ExamAccess.OPEN, student, exam, passingThreshold})));
+                        return this.startExamAttempt(questionCount, student, attempt).pipe(
+                            map(exam => ({access: ExamAccess.OPEN, student, exam, passingThreshold}))
+                        );
                     })
                 );
             })
         );
     }
 
-    // Course day of today (1 = the day exams start), or null when the exams have no start date yet
-    public getExamDay(event: Event | null): number | null {
-        return event?.examStartDate ? this.calculateExamDay(event.examStartDate) : null;
+    // The exams open at their start date and time and close when the event ends. Until the exams have a start date
+    // they have not started
+    public getDataAnalysisExamsPeriod(event: Event | null, now: Date = new Date()): ExamsPeriod {
+        if (!event?.examStartDate || now < this.toDate(event.examStartDate)) return ExamsPeriod.NOT_STARTED;
+        return areExamsOpen(true, getExamsEnd(event), now) ? ExamsPeriod.OPEN : ExamsPeriod.CLOSED;
     }
 
-    // Only today's exam can be taken, and only while the exams last
-    public isExamDayOpen(event: Event | null, examDay: number): boolean {
-        const today = this.getExamDay(event);
-        return today !== null && examDay === today && examDay >= 1 && examDay <= DATA_ANALYSIS_EXAM_DAYS;
+    public areDataAnalysisExamsOpen(event: Event | null, now: Date = new Date()): boolean {
+        return this.getDataAnalysisExamsPeriod(event, now) === ExamsPeriod.OPEN;
     }
 
-    // The student's exam if it was started today. An exam from a previous day already counted for that day
-    public getTodayExam(student: DataAnalysisUser): UserExam | null {
-        const exam = student.currentExam;
-        if (!exam) return null;
-        const started = this.toDate(exam.started);
-        return this.isSameDay(started, new Date()) ? {...exam, started} : null;
+    // When the exams of the current edition start, null when they have no start date
+    public getDataAnalysisExamsStart(event: Event | null): Date | null {
+        return event?.examStartDate ? this.toDate(event.examStartDate) : null;
     }
 
-    private isSameDay(a: Date, b: Date): boolean {
-        return this.normalizeDate(a).getTime() === this.normalizeDate(b).getTime();
+    // Only the next attempt can be started, and only once the last one was submitted
+    public canStartExamAttempt(student: DataAnalysisUser, attempt: number): boolean {
+        const attempts = getExamAttempts(student);
+        const lastExam = getLastExam(student);
+        return !student.passedCourse
+            && attempt === attempts + 1
+            && attempt <= DATA_ANALYSIS_EXAM_ATTEMPTS
+            && (!lastExam || lastExam.submitted);
     }
 
-    private generateExam(questionCount: number, student: DataAnalysisUser): Observable<UserExam> {
-        return from(getDocs(this.getDataAnalysisQuestionsRef()).then(async snapshot => {
-            const questions = snapshot.docs.map(snapshot => snapshot.data() as Question);
+    // Starts the attempt and uses it in the same write. It runs in a transaction so that two tabs opening the attempt
+    // at the same time get the same exam instead of using two attempts
+    private startExamAttempt(questionCount: number, student: DataAnalysisUser, attempt: number): Observable<UserExam> {
+        const studentRef = this.getDataAnalysisStudentRef(student.edition, student.email);
 
-            const exam: UserExam = {
-                passed: false,
-                submitted: false,
-                started: new Date(),
-                questions: this.selectRandom(questions, questionCount)
-            };
+        return from(getDocs(this.getDataAnalysisQuestionsRef())).pipe(
+            switchMap(snapshot => runTransaction(this.afs, async transaction => {
+                const current = (await transaction.get(studentRef)).data() as DataAnalysisUser | undefined;
+                if (!current) throw new Error('startExamAttempt failed: the student does not exist');
 
-            await updateDoc(this.getDataAnalysisStudentRef(student.edition, student.email), {currentExam: exam});
-            return exam;
-        }));
+                const lastExam = getLastExam(current);
+                if (lastExam && !lastExam.submitted && getExamAttempts(current) === attempt) {
+                    return {...lastExam, started: this.toDate(lastExam.started)};
+                }
+                if (!this.canStartExamAttempt(current, attempt)) {
+                    throw new Error(`startExamAttempt failed: attempt ${attempt} can not be started`);
+                }
+
+                const exam: UserExam = {
+                    passed: false,
+                    submitted: false,
+                    started: new Date(),
+                    questions: this.selectRandom(snapshot.docs.map(questionDoc => questionDoc.data() as Question), questionCount)
+                };
+                transaction.update(studentRef, {currentExam: exam, examAttempts: attempt});
+                return exam;
+            }))
+        );
     }
 
     // QUESTION POOL (admin)
@@ -788,21 +811,24 @@ export class EventService {
     }
 
     // The student document already knows its edition, so the exam is saved there even if a new edition starts meanwhile.
-    // The exam counts for the day it was started, so it is rejected if it is submitted on another day
+    // A started exam can be submitted any time until the exams end
     public submitExam(student: DataAnalysisUser, exam: UserExam): Observable<void> {
-        const submittedAt = new Date();
-        if (!this.isSameDay(this.toDate(exam.started), submittedAt)) {
-            return throwError(() => new ExamDayClosedError());
-        }
+        return this.getEvent(IeeeEvent.DATA_ANALYSIS).pipe(
+            take(1),
+            switchMap(event => {
+                const submittedAt = new Date();
+                if (!this.areDataAnalysisExamsOpen(event, submittedAt)) return throwError(() => new ExamsClosedError());
 
-        return from(updateDoc(
-            this.getDataAnalysisStudentRef(student.edition, student.email),
-            {
-                currentExam: {...exam, submitted: true, submittedAt},
-                // A failed exam never takes back a passed course
-                passedCourse: exam.passed || student.passedCourse
-            }
-        ));
+                return from(updateDoc(
+                    this.getDataAnalysisStudentRef(student.edition, student.email),
+                    {
+                        currentExam: {...exam, submitted: true, submittedAt},
+                        // A failed exam never takes back a passed course
+                        passedCourse: exam.passed || student.passedCourse
+                    }
+                ));
+            })
+        );
     }
 
     // Saves the student's certificate as a PNG. The storage is on another origin, so the file is fetched as a blob:
@@ -829,10 +855,6 @@ export class EventService {
         );
     }
 
-    public isReviewAvailable(exam: UserExam): boolean {
-        return this.isSameDay(this.toDate(exam.started), new Date());
-    }
-
     public normalizeDate(date: any): Date {
         let aux: Date;
         if (date?.toDate) aux = date.toDate();
@@ -844,16 +866,6 @@ export class EventService {
             aux.getMonth(),
             aux.getDate()
         );
-    }
-
-    public calculateExamDay(startDate: Date): number {
-        const start = this.normalizeDate(startDate);
-        const today = this.normalizeDate(new Date());
-
-        const diffMs = today.getTime() - start.getTime();
-        const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-
-        return diffDays + 1;
     }
 
     // A question is correct when the selected option is the one marked as correct (same rule as the exam review)

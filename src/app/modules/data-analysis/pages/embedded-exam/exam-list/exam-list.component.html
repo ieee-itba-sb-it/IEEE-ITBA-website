@@ -47,7 +47,9 @@
 
     <div *ngIf="!loading && !passedCourse && examStartDate">
         <h1>{{ 'DATAANALYSIS.EMBEDDED_EXAM.EXAM_LIST.TITLE' | translate }}</h1>
-        <h2>{{ 'DATAANALYSIS.EMBEDDED_EXAM.EXAM_LIST.START_DATE' | translate }} {{examStartDate | date:'dd/MM/yyyy'}}</h2>
+        <h2 *ngIf="examsPeriod === ExamsPeriod.NOT_STARTED">{{ 'DATAANALYSIS.EMBEDDED_EXAM.EXAM_LIST.STARTS' | translate }} {{examsStart | date:'dd/MM/yyyy HH:mm'}}</h2>
+        <h2 *ngIf="examsPeriod === ExamsPeriod.OPEN && examsEnd">{{ 'DATAANALYSIS.EMBEDDED_EXAM.EXAM_LIST.DEADLINE' | translate }} {{examsEnd | date:'dd/MM/yyyy HH:mm'}}</h2>
+        <h2 *ngIf="examsPeriod === ExamsPeriod.CLOSED">{{ 'DATAANALYSIS.EMBEDDED_EXAM.EXAM_LIST.CLOSED' | translate }} {{examsEnd | date:'dd/MM/yyyy HH:mm'}}</h2>
         <div title="Descripción">
             <p class="description-texto">
                 {{ 'DATAANALYSIS.EMBEDDED_EXAM.EXAM_LIST.DESCRIPTION' | translate }}
@@ -62,12 +64,12 @@
                         <div class="card-header">
                             <h3 class="exam-title">{{ 'DATAANALYSIS.EMBEDDED_EXAM.EXAM_LIST.EXAM_TITLE'| translate }} {{ exam.title }}
                             </h3>
-                            <div *ngIf="exam.id <= currentDay">
+                            <div>
                                 <div class="badge failed"
-                                     *ngIf="exam.expired || (exam.submitted && !exam.passed)">{{ 'DATAANALYSIS.EMBEDDED_EXAM.EXAM_LIST.BADGE_FAILED' | translate }}
+                                     *ngIf="exam.expired">{{ 'DATAANALYSIS.EMBEDDED_EXAM.EXAM_LIST.BADGE_FAILED' | translate }}
                                 </div>
                                 <div class="badge pending"
-                                     *ngIf="!exam.expired && !exam.submitted">{{ 'DATAANALYSIS.EMBEDDED_EXAM.EXAM_LIST.BADGE_PENDING' | translate }}
+                                     *ngIf="exam.available">{{ 'DATAANALYSIS.EMBEDDED_EXAM.EXAM_LIST.BADGE_PENDING' | translate }}
                                 </div>
 
                             </div>
@@ -78,11 +80,11 @@
                                     class="ieee-button ieee-card-button"
                                     [disabled]="!exam.available"
                                     (click)="startExam(exam.id)"
-                            >{{ 'DATAANALYSIS.EMBEDDED_EXAM.EXAM_LIST.BUTTON_START' | translate }}
+                            >{{ (exam.inProgress ? 'DATAANALYSIS.EMBEDDED_EXAM.EXAM_LIST.BUTTON_CONTINUE' : 'DATAANALYSIS.EMBEDDED_EXAM.EXAM_LIST.BUTTON_START') | translate }}
                             </button>
                             <button *ngIf="exam.submitted"
                                     class="ieee-button ieee-card-button"
-                                    [disabled]="!isReviewAvailable()"
+                                    [disabled]="examsPeriod !== ExamsPeriod.OPEN"
                                     [routerLink]="['day', exam.id]">
                                 {{ 'DATAANALYSIS.EMBEDDED_EXAM.EXAM_LIST.BUTTON_REVIEW' | translate }}
                             </button>

@@ -87,9 +87,23 @@ service cloud.firestore {
     match /events/{eventId}/editions/{editionId}/students/{userEmail} {
       allow read: if isOwnEmail(userEmail);
       allow create: if isOwnEmail(userEmail) && isValidNewStudent(eventId, editionId, userEmail);
-      // Durante los examenes el alumno solo actualiza su examen y si aprobo
+      // Durante los examenes el alumno solo actualiza su examen, sus intentos y si aprobo
       allow update: if isOwnEmail(userEmail)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['currentExam', 'passedCourse']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['currentExam', 'examAttempts', 'passedCourse'])
+        && isValidExamAttemptsUpdate();
+    }
+
+    // Empezar un examen nuevo (cambia su started) usa exactamente un intento, hasta 7, y solo se puede si el anterior
+    // fue enviado. Cualquier otro cambio deja los intentos igual. Un examen sin intentos es de antes de que se contaran
+    function isValidExamAttemptsUpdate() {
+      let previous = resource.data.get('examAttempts', 0);
+      let next = request.resource.data.get('examAttempts', 0);
+      let previousStarted = resource.data.get(['currentExam', 'started'], null);
+      let nextStarted = request.resource.data.get(['currentExam', 'started'], null);
+      let previousSubmitted = previous == 0 || resource.data.get(['currentExam', 'submitted'], true) == true;
+      return (nextStarted == previousStarted && next == previous)
+        || (nextStarted != null && nextStarted != previousStarted && previousSubmitted
+            && next == previous + 1 && next <= 7);
     }
 
     // Metricas anonimas: solo los admins las leen (regla generica). Un alumno solo puede sumar cuando se inscribe:
